@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Family Forest</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: #1A2E1A;
+  display: flex; justify-content: center; align-items: flex-start;
+  min-height: 100vh; padding: 20px 16px;
+}
+
+/* ── PHONE SHELL ── */
+.phone {
+  background: #2C1F0E;
+  border-radius: 44px; padding: 14px;
+  width: 100%; max-width: 390px;
+  box-shadow: 0 12px 48px rgba(0,0,0,0.5);
+}
+.screen {
+  background: #F2F5EC;
+  border-radius: 32px; overflow: hidden;
+  border: 0.5px solid #5A8C4A;
+}
+
+/* ── TOP BAR ── */
+.topbar {
+  background: #2D5A27;
+  padding: 14px 16px 10px;
+  display: flex; align-items: center; justify-content: space-between;
+  min-height: 58px;
+}
+.topbar-left { display: flex; align-items: center; gap: 10px; }
+.back-btn {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: rgba(255,255,255,0.15);
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 17px; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none;
+  transition: background 0.15s; flex-shrink: 0;
+}
+.back-btn:active { background: rgba(255,255,255,0.3); }
+.back-btn.hidden { visibility: hidden; pointer-events: none; }
+.topbar-title { color: #fff; font-size: 15px; font-weight: 700; }
+.topbar-sub { color: #C8E6B0; font-size: 11px; margin-top: 1px; }
+.home-btn {
+  font-size: 10px; color: #C8E6B0;
+  background: rgba(255,255,255,0.1);
+  border: 0.5px solid rgba(255,255,255,0.25);
+  border-radius: 20px; padding: 4px 10px;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation; user-select: none;
+  white-space: nowrap; transition: background 0.15s;
+}
+.home-btn:active { background: rgba(255,255,255,0.25); }
+.home-btn.hidden { display: none; }
+.sync-pill { display: flex; align-items: center; gap: 5px; }
+.sync-dot { width: 7px; height: 7px; border-radius: 50%; background: #C8E6B0; }
+.sync-text { color: #C8E6B0; font-size: 10px; }
+
+/* ── BREADCRUMB ── */
+.breadcrumb {
+  background: #EBF2E0; border-bottom: 0.5px solid #8DB87A;
+  padding: 6px 14px; display: flex; align-items: center;
+  gap: 4px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  white-space: nowrap; min-height: 30px;
+}
+.breadcrumb::-webkit-scrollbar { display: none; }
+.bc-item {
+  font-size: 10px; color: #2D5A27; font-weight: 600;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation; padding: 1px 4px;
+  border-radius: 4px; transition: background 0.12s;
+}
+.bc-item:active { background: #B5D4A0; }
+.bc-item.current { color: #1A3A15; font-weight: 700; }
+.bc-sep { font-size: 10px; color: #5A8C4A; }
+.breadcrumb.hidden { display: none; }
+
+/* ── CANVAS ── */
+.canvas {
+  padding: 14px 10px 10px;
+  background: #F2F5EC;
+  min-height: 440px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.canvas.expanded {
+  justify-content: flex-start;
+}
+.canvas.slide-up    { animation: slideUp 0.25s ease; }
+.canvas.slide-down  { animation: slideDown 0.25s ease; }
+.canvas.slide-left  { animation: slideLeft 0.25s ease; }
+.canvas.slide-right { animation: slideRight 0.25s ease; }
+.canvas.fade-in     { animation: fadeIn 0.2s ease; }
+.load-prompt { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:380px; gap:14px; }
+.load-prompt p { font-size:13px; color:#4A6A3A; text-align:center; }
+.load-btn { background:#2D5A27; color:#F0F9E8; border:none; border-radius:24px; padding:12px 28px; font-size:14px; font-weight:700; cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+.load-btn:active { opacity:0.8; }
+
+@keyframes slideUp    { from { opacity:0; transform:translateY(18px);  } to { opacity:1; transform:none; } }
+@keyframes slideDown  { from { opacity:0; transform:translateY(-18px); } to { opacity:1; transform:none; } }
+@keyframes slideLeft  { from { opacity:0; transform:translateX(18px);  } to { opacity:1; transform:none; } }
+@keyframes slideRight { from { opacity:0; transform:translateX(-18px); } to { opacity:1; transform:none; } }
+@keyframes fadeIn     { from { opacity:0; } to { opacity:1; } }
+
+/* ── LAYOUT ── */
+.col { display: flex; flex-direction: column; align-items: center; }
+.v-warm  { width: 2px; margin: 0 auto; background: #2D5A27; opacity: 0.4; }
+.v-grey  { width: 2px; margin: 0 auto; background: #8DB87A; opacity: 0.5; }
+.h-warm  { height: 2px; background: #2D5A27; opacity: 0.4; flex-shrink: 0; }
+
+/* ── NODES ── */
+.node {
+  border-radius: 14px; padding: 9px 10px;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation; user-select: none;
+  transition: transform 0.1s, box-shadow 0.15s, opacity 0.2s;
+  min-width: 96px; max-width: 120px; position: relative;
+}
+.node:active { transform: scale(0.95); }
+.node.seed-n    { background: #F0F9E8; border: 2px solid #2D5A27; min-width: 110px; max-width: 140px; }
+.node.parent-n  { background: #EDE8DC; border: 1px solid #A0855C; }
+.node.sibling-n { background: #F2F5EC; border: 1px solid #DBC49A; }
+.node.child-n   { background: #EEF0F8; border: 1px solid #7A8EB5; }
+.node.step-n    { background: #E8F4F5; border: 1px solid #4A8FA8; }
+.node.spouse-n  { background: #EAF4F8; border: 1px solid #7BA7BC; }
+.node.focused   { box-shadow: 0 0 0 3px #2D5A27; }
+.node .name     { word-break: break-word; overflow-wrap: break-word; }
+
+/* Tap hint dot */
+.tap-hint {
+  position: absolute; bottom: 5px; right: 6px;
+  display: flex; gap: 2px; align-items: center;
+}
+.tap-dot {
+  width: 4px; height: 4px; border-radius: 50%;
+  background: #8DB87A; opacity: 0.5;
+}
+.tap-dot.active { background: #2D5A27; opacity: 1; }
+
+/* Step state indicators on focus node */
+.state-dots {
+  display: flex; gap: 3px; justify-content: center;
+  margin-top: 4px;
+}
+.state-dot {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: #B5D4A0;
+}
+.state-dot.done { background: #2D5A27; }
+
+/* ── AVATARS ── */
+.av {
+  border-radius: 50%; display: flex; align-items: center;
+  justify-content: center; font-weight: 700; flex-shrink: 0;
+}
+.av32 { width: 32px; height: 32px; font-size: 11px; }
+.av26 { width: 26px; height: 26px; font-size: 10px; }
+.av-warm    { background: #2D5A27; color: #FFF4E6; }
+.av-warm-lt { background: #5A8C4A; color: #F0F9E8; }
+.av-grey    { background: #8B5E3C; color: #F5ECD8; }
+.av-dkgrey  { background: #5C3D1A; color: #F5ECD8; }
+.av-sage    { background: #7A9E7E; color: #F0F5F0; }
+.av-amber   { background: #C8861A; color: #FFF8E7; }
+.av-teal    { background: #4A8FA8; color: #E8F4F8; }
+.av-teal-lt { background: #7BA7BC; color: #E8F4F8; }
+.av-purple  { background: #4A5E8A; color: #EEF0F8; }
+.av-prl-lt  { background: #7A8EB5; color: #EEF0F8; }
+.av-coral   { background: #C8641A; color: #FFF0E8; }
+
+/* ── NODE INNER ── */
+.ni { display: flex; align-items: center; gap: 7px; }
+.gender-title { font-size: 8px; color: #2D5A27; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+.nt .name { font-size: 11px; font-weight: 700; color: #1A2E0A; line-height: 1.3; }
+.nt .meta { font-size: 9px; color: #5A4A2A; margin-top: 1px; }
+.you-b { font-size: 8px; background: #2D5A27; color: #FFF4E6; border-radius: 4px; padding: 1px 5px; display: inline-block; margin-top: 2px; }
+.rp { font-size: 8px; padding: 1px 5px; border-radius: 4px; font-weight: 600; display: inline-block; margin-top: 2px; }
+.rp-p   { background: #EDE8DC; color: #5C3A1A; }
+.rp-sib { background: #E8F0E0; color: #2D5A27; }
+.rp-c   { background: #E8F0E0; color: #2D5A27; }
+.rp-st  { background: #E0F0F5; color: #1A5A6B; }
+.rp-sp  { background: #EAF4F8; color: #1A4A5A; }
+.rp-cousin     { background: #FFF8E0; color: #8B6B00; }
+.rp-grandchild { background: #E0EFF5; color: #1A4A5A; }
+
+.inds { display: flex; gap: 3px; margin-top: 3px; align-items: center; }
+.ind { width: 5px; height: 5px; border-radius: 50%; }
+.ind.on  { background: #3A7A2A; }
+.ind.off { background: #B5D4A0; }
+.ind.tl  { border-radius: 1px; background: #C8861A; }
+
+.birth-label { font-size: 8px; color: #8A9A7A; text-align: center; margin-bottom: 2px; }
+.birth-you   { font-size: 8px; color: #2D5A27; font-weight: 700; text-align: center; margin-bottom: 2px; }
+.birth-focus { font-size: 8px; color: #5A8C4A; font-weight: 700; text-align: center; margin-bottom: 2px; }
+.section-label { font-size: 9px; color: #5A8C4A; text-align: center; margin-bottom: 6px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+
+/* ── BIO CARD ── */
+.bio-card {
+  padding: 20px 18px 16px;
+  display: flex; flex-direction: column; align-items: center;
+  min-height: 440px; cursor: pointer; animation: fadeIn 0.22s ease;
+}
+.bio-photo-wrap {
+  position: relative; margin-bottom: 14px;
+}
+.bio-avatar {
+  width: 80px; height: 80px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px; font-weight: 800;
+  border: 3px solid #2D5A27;
+}
+.bio-camera {
+  position: absolute; bottom: 0; right: 0;
+  width: 24px; height: 24px; border-radius: 50%;
+  background: #2D5A27; border: 2px solid #FBF6EF;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px;
+}
+.bio-name { font-size: 19px; font-weight: 800; color: #1A2E0A; text-align: center; margin-bottom: 3px; }
+.bio-rel  { font-size: 11px; color: #2D5A27; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 14px; }
+.bio-divider { width: 100%; height: 1px; background: #B5D4A0; margin-bottom: 14px; }
+.bio-fields { width: 100%; margin-bottom: 16px; }
+.bio-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 0; border-bottom: 0.5px solid #D0DCC8;
+}
+.bio-row:last-child { border-bottom: none; }
+.bio-label { font-size: 11px; color: #8A9A7A; font-weight: 500; }
+.bio-value { font-size: 12px; color: #1A2E0A; font-weight: 600; text-align: right; }
+
+/* Timeline preview */
+.timeline-preview {
+  width: 100%; background: #EBF2E0;
+  border-radius: 12px; border: 1px solid #DBC49A;
+  padding: 12px 14px; margin-bottom: 12px;
+}
+.tl-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.tl-title { font-size: 12px; font-weight: 700; color: #1A3A15; }
+.tl-lock { font-size: 10px; color: #8B6B00; font-weight: 600; background: #FFF8E0; border-radius: 10px; padding: 2px 8px; border: 0.5px solid #E8C840; }
+.tl-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; opacity: 0.4; }
+.tl-row:last-child { margin-bottom: 0; }
+.tl-dot { width: 7px; height: 7px; border-radius: 50%; background: #2D5A27; flex-shrink: 0; }
+.tl-line { flex: 1; height: 1px; background: #8DB87A; }
+.tl-text { font-size: 10px; color: #1A3A15; font-weight: 500; }
+.tl-unlock { font-size: 10px; color: #8B6B00; text-align: center; margin-top: 8px; font-weight: 600; }
+
+.bio-tap-hint { font-size: 10px; color: #5A8C4A; text-align: center; }
+
+/* ── LEGEND ── */
+.legend {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  padding: 8px 14px; border-top: 0.5px solid #DBC49A;
+  background: #EBF2E0;
+}
+.leg { display: flex; align-items: center; gap: 4px; font-size: 10px; color: #5A4A2A; font-weight: 500; }
+.ld  { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+/* ── BOTTOM NAV ── */
+.bottom-nav { display: flex; border-top: 0.5px solid #DBC49A; background: #F2F5EC; }
+.nav-btn {
+  flex: 1; padding: 10px 0; text-align: center;
+  font-size: 10px; color: #5A8C4A; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  font-weight: 600;
+}
+.nav-btn.active { color: #2D5A27; }
+.nav-icon { font-size: 15px; display: block; margin-bottom: 2px; }
+</style>
+</head>
+<body>
+<div class="phone"><div class="screen">
+
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="back-btn hidden" id="back-btn">&#8592;</div>
+      <div>
+        <div class="topbar-title" id="topbar-title">Family Forest</div>
+        <div class="topbar-sub" id="topbar-sub">Chukwuemeka Obi</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <div class="home-btn hidden" id="home-btn">Back to me</div>
+      <div class="sync-pill">
+        <div class="sync-dot"></div>
+        <span class="sync-text">synced</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="breadcrumb hidden" id="breadcrumb"></div>
+  <div class="canvas" id="canvas"></div>
+
+  <div class="legend">
+    <div class="leg"><div class="ld" style="background:#2D5A27"></div>You</div>
+    <div class="leg"><div class="ld" style="background:#8B5E3C"></div>Parents</div>
+    <div class="leg"><div class="ld" style="background:#7A9E6E"></div>Siblings</div>
+    <div class="leg"><div class="ld" style="background:#4A8FA8"></div>Grandchildren</div>
+    <div class="leg"><div class="ld" style="background:#5A8C4A"></div>Spouse</div>
+    <div class="leg"><div class="ld" style="background:#5A7A3A"></div>Children</div>
+    <div class="leg"><div class="ld" style="background:#4A8FA8"></div>Step</div>
+    <div class="leg"><div class="ld" style="background:#C8861A"></div>Cousin</div>
+  </div>
+
+  <div class="bottom-nav">
+    <div class="nav-btn active" id="nav-tree"><span class="nav-icon">⬡</span>Tree</div>
+    <div class="nav-btn" id="nav-profile"><span class="nav-icon">◎</span>Profile</div>
+    <div class="nav-btn" id="nav-invite"><span class="nav-icon">⊕</span>Invite</div>
+    <div class="nav-btn" id="nav-more"><span class="nav-icon">☰</span>More</div>
+  </div>
+
+</div></div>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────────
+var people = {
+  kwame:    { id:'kwame',    gender:'Mr',  initials:'CO', avClass:'av-warm',    name:'Chukwuemeka Obi',    meta:'b. 1982 · Onitsha',  hometown:'London',  birth:1982, isYou:true,  parents:['joseph','mary'],      siblings:['sena','kofi','akos'],        spouse:'ama',      children:['nana','paa','efua'],          inds:['on','tl'] },
+  joseph:   { id:'joseph',   gender:'Mr',  initials:'OO', avClass:'av-grey',    name:'Obiora Obi',         meta:'b. 1955 · Onitsha',  hometown:'Onitsha',  birth:1955, rel:'Father',        parents:['emmanuel','grace'],    siblings:['ben','ruth'],                spouse:'mary',     children:['sena','kofi','kwame','akos'], inds:['on','tl'] },
+  mary:     { id:'mary',     gender:'Mrs', initials:'NO', avClass:'av-grey',    name:'Ngozi Obi',          meta:'b. 1958 · Nnewi',    hometown:'Onitsha',   birth:1958, rel:'Mother',        parents:['kweku','abena_o'],     siblings:['fifi','esi'],                spouse:'joseph',   children:['sena','kofi','kwame','akos'], inds:['off','tl'] },
+  ama:      { id:'ama',      gender:'Mrs', initials:'AO', avClass:'av-warm-lt', name:'Adaeze Obi',        meta:'b. 1985 · Enugu',    hometown:'London',   birth:1985, rel:'Spouse',        parents:['ben_m','clara'],       siblings:[],                           spouse:'kwame',    children:['nana','paa','efua'],          inds:['on','tl'] },
+  sena:     { id:'sena',     gender:'Ms',  initials:'AD', avClass:'av-prl-lt',  name:'Adaora Obi',         meta:'b. 1977 · Onitsha',  birth:1977, rel:'Older sibling', parents:['joseph','mary'],       siblings:['kofi','kwame','akos'],        spouse:'eric',     children:['ama_b'],                      inds:['off'] },
+  kofi:     { id:'kofi',     gender:'Mr',  initials:'EO', avClass:'av-prl-lt',  name:'Emeka Obi',          meta:'b. 1979 · Onitsha',  birth:1979, rel:'Older sibling', parents:['joseph','mary'],       siblings:['sena','kwame','akos'],        spouse:'abena_k',  children:['bright'],                     inds:['on'] },
+  akos:     { id:'akos',     gender:'Ms',  initials:'NK', avClass:'av-prl-lt',  name:'Nneka Obi',          meta:'b. 1986 · Onitsha',  birth:1986, rel:'Younger sibling',parents:['joseph','mary'],      siblings:['sena','kofi','kwame'],        spouse:'kojo',     children:[],                             inds:['on'] },
+  nana:     { id:'nana',     gender:'Ms',  initials:'CH', avClass:'av-purple',  name:'Chioma Obi',        meta:'b. 2010 · London',  birth:2010, rel:'Child',         parents:['kwame','ama'],         siblings:['paa'],                       spouse:'tunde',    children:['zara','emeka_j'],             inds:['on','tl'] },
+  paa:      { id:'paa',      gender:'Mr',  initials:'CB', avClass:'av-purple',  name:'Chidiebere Obi',    meta:'b. 2013 · London',  birth:2013, rel:'Child',         parents:['kwame','ama'],         siblings:['nana'],                      spouse:'sochi',    children:['obioma'],                     inds:['off','tl'] },
+  efua:     { id:'efua',     gender:'Ms',  initials:'AE', avClass:'av-coral',   name:'Amarachi Eze',       meta:'b. 2007 · Lagos',   birth:2007, rel:'Step-child', isStep:true, parents:['ama','kofi_m'], siblings:[],                   spouse:null,       children:[],                             inds:['off'] },
+  tunde:    { id:'tunde',    gender:'Mr',  initials:'TO', avClass:'av-warm-lt', name:'Tunde Okonkwo',      meta:'b. 2008 · Lagos',   birth:2008, rel:'Spouse',        parents:[],                      siblings:[],                           spouse:'nana',     children:['zara','emeka_j'],             inds:['on'] },
+  sochi:    { id:'sochi',    gender:'Mrs', initials:'SE', avClass:'av-warm-lt', name:'Sochi Eze',          meta:'b. 2011 · Enugu',   birth:2011, rel:'Spouse',        parents:[],                      siblings:[],                           spouse:'paa',      children:['obioma'],                     inds:['on'] },
+  zara:     { id:'zara',     gender:'Ms',  initials:'ZO', avClass:'av-teal',    name:'Zara Okonkwo',       meta:'b. 2035 · London',  birth:2035, rel:'Grandchild',    parents:['nana','tunde'],        siblings:['emeka_j'],                   spouse:null,       children:[],                             inds:['on'] },
+  emeka_j:  { id:'emeka_j',  gender:'Mr',  initials:'EK', avClass:'av-teal',    name:'Emeka Okonkwo',      meta:'b. 2037 · London',  birth:2037, rel:'Grandchild',    parents:['nana','tunde'],        siblings:['zara'],                      spouse:null,       children:[],                             inds:['off'] },
+  obioma:   { id:'obioma',   gender:'Ms',  initials:'OI', avClass:'av-teal',    name:'Obioma Obi',         meta:'b. 2038 · London',  birth:2038, rel:'Grandchild',    parents:['paa','sochi'],         siblings:[],                           spouse:null,       children:[],                             inds:['on'] },
+  kofi_m:   { id:'kofi_m',   gender:'Mr',  initials:'IK', avClass:'av-dkgrey',  name:'Ikenna Eze',         meta:'b. 1980 · Lagos',   birth:1980, rel:'Father',        parents:[],                      siblings:[],                           spouse:null,       children:['efua'],                       inds:['off'] },
+  emmanuel: { id:'emmanuel', gender:'Mr',  initials:'CK', avClass:'av-dkgrey',  name:'Chukwuka Obi',       meta:'b. 1928 · Onitsha',  birth:1928, rel:'Paternal grandfather', parents:[], siblings:[], spouse:'grace',    children:['ben','joseph','ruth'],        inds:['off'] },
+  grace:    { id:'grace',    gender:'Mrs', initials:'LO', avClass:'av-dkgrey',  name:'Lolo Obi',           meta:'b. 1930 · Onitsha',  birth:1930, rel:'Paternal grandmother', parents:[], siblings:[], spouse:'emmanuel', children:['ben','joseph','ruth'],        inds:['off'] },
+  kweku:    { id:'kweku',    gender:'Mr',  initials:'NE', avClass:'av-dkgrey',  name:'Nwosu Eze',          meta:'b. 1930 · Nnewi',   birth:1930, rel:'Maternal grandfather', parents:[], siblings:[], spouse:'abena_o',  children:['fifi','mary','esi'],          inds:['off'] },
+  abena_o:  { id:'abena_o',  gender:'Mrs', initials:'ME', avClass:'av-dkgrey',  name:'Mgbeke Eze',         meta:'b. 1932 · Nnewi',   birth:1932, rel:'Maternal grandmother', parents:[], siblings:[], spouse:'kweku',    children:['fifi','mary','esi'],          inds:['off'] },
+  ben:      { id:'ben',      gender:'Mr',  initials:'UO', avClass:'av-grey',    name:'Uche Obi',           meta:'b. 1950 · Onitsha',  birth:1950, rel:'Great uncle',    parents:['emmanuel','grace'],    siblings:['joseph','ruth'],             spouse:'adwoa',    children:['nana_a','yaw_a'],             inds:['off'] },
+  ruth:     { id:'ruth',     gender:'Ms',  initials:'AM', avClass:'av-grey',    name:'Amaka Obi',          meta:'b. 1959 · Onitsha',  birth:1959, rel:'Great aunt',     parents:['emmanuel','grace'],    siblings:['ben','joseph'],              spouse:'kwame_d',  children:['ama_d'],                      inds:['off'] },
+  fifi:     { id:'fifi',     gender:'Mr',  initials:'OE', avClass:'av-grey',    name:'Okwuchukwu Eze',     meta:'b. 1953 · Nnewi',   birth:1953, rel:'Great uncle',    parents:['kweku','abena_o'],     siblings:['mary','esi'],                spouse:'abena_f',  children:['kofi_o','serwa_o'],           inds:['off'] },
+  esi:      { id:'esi',      gender:'Ms',  initials:'ON', avClass:'av-grey',    name:'Obiageli Nwosu',     meta:'b. 1961 · Nnewi',   birth:1961, rel:'Great aunt',     parents:['kweku','abena_o'],     siblings:['fifi','mary'],               spouse:'kojo_b',   children:['maame_b'],                    inds:['off'] },
+  adwoa:    { id:'adwoa',    gender:'Mrs', initials:'CD', avClass:'av-warm-lt', name:'Chidinma Obi',       meta:'b. 1952 · Asaba',  birth:1952, rel:'Spouse',        parents:[],                      siblings:[],                           spouse:'ben',      children:['nana_a','yaw_a'],             inds:['off'] },
+  kwame_d:  { id:'kwame_d',  gender:'Mr',  initials:'IN', avClass:'av-dkgrey',  name:'Ifeanyi Nwosu',      meta:'b. 1957 · Aba',  birth:1957, rel:'Spouse',        parents:[],                      siblings:[],                           spouse:'ruth',     children:['ama_d'],                      inds:['off'] },
+  abena_f:  { id:'abena_f',  gender:'Mrs', initials:'CE', avClass:'av-warm-lt', name:'Chibugo Eze',        meta:'b. 1955 · Onitsha',   birth:1955, rel:'Spouse',        parents:[],                      siblings:[],                           spouse:'fifi',     children:['kofi_o','serwa_o'],           inds:['off'] },
+  kojo_b:   { id:'kojo_b',   gender:'Mr',  initials:'UN', avClass:'av-dkgrey',  name:'Uchenna Nwosu',      meta:'b. 1959 · Owerri',   birth:1959, rel:'Spouse',        parents:[],                      siblings:[],                           spouse:'esi',      children:['maame_b'],                    inds:['off'] },
+  nana_a:   { id:'nana_a',   gender:'Ms',  initials:'OL', avClass:'av-amber',   name:'Oluchi Obi',         meta:'b. 1978 · Onitsha',  birth:1978, rel:'Cousin',        parents:['ben','adwoa'],         siblings:['yaw_a'],                     spouse:null,       children:[],                             inds:['off'] },
+  yaw_a:    { id:'yaw_a',    gender:'Mr',  initials:'CN', avClass:'av-amber',   name:'Chinedu Obi',        meta:'b. 1981 · Onitsha',  birth:1981, rel:'Cousin',        parents:['ben','adwoa'],         siblings:['nana_a'],                    spouse:null,       children:[],                             inds:['on'] },
+  ama_d:    { id:'ama_d',    gender:'Ms',  initials:'IF', avClass:'av-amber',   name:'Ifeoma Nwosu',       meta:'b. 1985 · Aba',  birth:1985, rel:'Cousin',        parents:['ruth','kwame_d'],      siblings:[],                           spouse:null,       children:[],                             inds:['on'] },
+  kofi_o:   { id:'kofi_o',   gender:'Mr',  initials:'CZ', avClass:'av-amber',   name:'Chukwuebuka Eze',    meta:'b. 1980 · Nnewi',   birth:1980, rel:'Cousin',        parents:['fifi','abena_f'],      siblings:['serwa_o'],                   spouse:null,       children:[],                             inds:['on'] },
+  serwa_o:  { id:'serwa_o',  gender:'Ms',  initials:'NZ', avClass:'av-amber',   name:'Nkechi Eze',         meta:'b. 1983 · Nnewi',   birth:1983, rel:'Cousin',        parents:['fifi','abena_f'],      siblings:['kofi_o'],                    spouse:null,       children:[],                             inds:['off'] },
+  maame_b:  { id:'maame_b',  gender:'Ms',  initials:'AN', avClass:'av-amber',   name:'Adaugo Nwosu',       meta:'b. 1988 · Owerri',   birth:1988, rel:'Cousin',        parents:['esi','kojo_b'],        siblings:[],                           spouse:null,       children:[],                             inds:['on'] },
+  eric:     { id:'eric',     gender:'Mr',  initials:'CW', avClass:'av-warm-lt', name:'Chukwudi Eze',       meta:'b. 1975 · Awka',  birth:1975, rel:'Spouse',        parents:[],                      siblings:[],                           spouse:'sena',     children:['ama_b'],                      inds:['on'] },
+  abena_k:  { id:'abena_k',  gender:'Mrs', initials:'UE', avClass:'av-warm-lt', name:'Uzoamaka Emeka',     meta:'b. 1981 · Enugu',  birth:1981, rel:'Spouse',        parents:[],                      siblings:[],                           spouse:'kofi',     children:['bright'],                     inds:['on'] },
+  kojo:     { id:'kojo',     gender:'Mr',  initials:'NM', avClass:'av-warm-lt', name:'Nnamdi Okafor',      meta:'b. 1984 · Owerri',   birth:1984, rel:'Spouse',        parents:[],                      siblings:[],                           spouse:'akos',     children:[],                             inds:['on'] },
+  ama_b:    { id:'ama_b',    gender:'Ms',  initials:'AZ', avClass:'av-purple',  name:'Adanna Eze',         meta:'b. 2005 · Awka',  birth:2005, rel:'Niece',         parents:['sena','eric'],         siblings:[],                           spouse:null,       children:[],                             inds:['off'] },
+  bright:   { id:'bright',   gender:'Mr',  initials:'OB', avClass:'av-amber',   name:'Obinna Emeka',       meta:'b. 2012 · Enugu',  birth:2012, rel:'Nephew',        parents:['kofi','abena_k'],      siblings:[],                           spouse:null,       children:[],                             inds:['on'] },
+  ben_m:    { id:'ben_m',    gender:'Mr',  initials:'EN', avClass:'av-dkgrey',  name:'Emeka Nwachukwu',    meta:'b. 1958 · Enugu',   birth:1958, rel:'Father-in-law',  parents:[],                      siblings:[],                           spouse:'clara',    children:['ama'],                        inds:['off'] },
+  clara:    { id:'clara',    gender:'Mrs', initials:'UC', avClass:'av-dkgrey',  name:'Uche Nwachukwu',     meta:'b. 1960 · Enugu',   birth:1960, rel:'Mother-in-law',  parents:[],                      siblings:[],                           spouse:'ben_m',    children:['ama'],                        inds:['off'] }
+};
+
+var YOU = 'kwame';
+var navStack = [];
+var current  = YOU;
+var tapState = 0; // 0=default 1=family 2=bio
+
+// ── HELPERS ──────────────────────────────────────────────────────
+function p(id) { return people[id]; }
+function sortByBirth(ids) {
+  return (ids||[]).filter(function(id){ return !!p(id); })
+                  .sort(function(a,b){ return (p(a).birth||0)-(p(b).birth||0); });
+}
+function relClass(rel) {
+  if (!rel) return 'rp-p';
+  var r = rel.toLowerCase();
+  if (r==='cousin') return 'rp-cousin';
+  if (r.includes('grandson')||r.includes('granddaughter')||r==='grandchild') return 'rp-grandchild';
+  if (r.includes('sibling')||r.includes('niece')||r.includes('nephew')||r.includes('in-law')) return 'rp-sib';
+  if (r==='child'||r==='step-child') return r==='step-child'?'rp-st':'rp-c';
+  if (r.includes('spouse')) return 'rp-sp';
+  return 'rp-p';
+}
+function indsHTML(person) {
+  var h = '<div class="inds">';
+  (person.inds||[]).forEach(function(i){ h += i==='tl'?'<div class="ind tl"></div>':'<div class="ind '+i+'"></div>'; });
+  return h + '</div>';
+}
+
+// ── SEED-RELATIVE RELATIONSHIP RESOLVER ──────────────────────────
+function relToSeed(id) {
+  if (id === YOU) return null;
+  var seed = p(YOU); var person = p(id); if (!person) return null;
+  if (seed.spouse === id) return 'Spouse';
+  if ((seed.parents||[]).indexOf(id) > -1) return seed.parents.indexOf(id)===0 ? 'Father' : 'Mother';
+  if ((seed.children||[]).indexOf(id) > -1) return person.isStep ? 'Step-child' : 'Child';
+  if ((seed.siblings||[]).indexOf(id) > -1) return (person.birth||0)<(p(YOU).birth||0)?'Older sibling':'Younger sibling';
+  var gp=seed.parents||[];
+  var relGgp=[];
+  gp.forEach(function(pid){ var par=p(pid); if(par) relGgp=relGgp.concat(par.parents||[]); });
+  if (relGgp.indexOf(id)>-1) {
+    var matPid=(seed.parents||[]).find(function(pid){return (p(pid)||{}).gender==='Mrs';});
+    var isMat=matPid&&((p(matPid)||{}).parents||[]).indexOf(id)>-1;
+    return person.gender==='Mr'?(isMat?'Maternal grandfather':'Paternal grandfather'):(isMat?'Maternal grandmother':'Paternal grandmother');
+  }
+  var parentSibs=[];
+  (seed.parents||[]).forEach(function(pid){ var par=p(pid); if(par) parentSibs=parentSibs.concat(par.siblings||[]); });
+  if (parentSibs.indexOf(id)>-1) {
+    var matPid2=(seed.parents||[]).find(function(pid){return (p(pid)||{}).gender==='Mrs';});
+    var isMat2=matPid2&&((p(matPid2)||{}).siblings||[]).indexOf(id)>-1;
+    return person.gender==='Mr'?(isMat2?'Maternal uncle':'Paternal uncle'):(isMat2?'Maternal aunt':'Paternal aunt');
+  }
+  if (parentSibs.some(function(uid){ return (p(uid)||{}).spouse===id; })) return person.gender==='Mr'?'Uncle (by marriage)':'Aunt (by marriage)';
+  var cousinParents=parentSibs.concat(parentSibs.map(function(uid){return (p(uid)||{}).spouse;}).filter(Boolean));
+  if (cousinParents.some(function(uid){ return ((p(uid)||{}).children||[]).indexOf(id)>-1; })) return 'Cousin';
+  if (seed.spouse) {
+    var sp=p(seed.spouse);
+    if (sp&&(sp.parents||[]).indexOf(id)>-1) return person.gender==='Mr'?'Father-in-law':'Mother-in-law';
+  }
+  var sibChildren=[];
+  (seed.siblings||[]).forEach(function(sid){ var sib=p(sid); if(sib) sibChildren=sibChildren.concat(sib.children||[]); });
+  if (sibChildren.indexOf(id)>-1) return person.gender==='Mr'?'Nephew':'Niece';
+  if ((seed.siblings||[]).some(function(sid){return (p(sid)||{}).spouse===id;})) return person.gender==='Mr'?'Brother-in-law':'Sister-in-law';
+  if ((seed.children||[]).some(function(cid){return (p(cid)||{}).spouse===id;})) return person.gender==='Mr'?'Son-in-law':'Daughter-in-law';
+  if ((seed.children||[]).some(function(cid){var c=p(cid);return c&&c.isStep&&(c.parents||[]).indexOf(id)>-1;})) return person.gender==='Mr'?"Step-child's father":"Step-child's mother";
+  // Grandchildren (children's children)
+  var grandchildren = [];
+  (seed.children||[]).forEach(function(cid){ var c=p(cid); if(c) grandchildren=grandchildren.concat(c.children||[]); });
+  if (grandchildren.indexOf(id) > -1) return person.gender==='Mr'?'Grandson':'Granddaughter';
+  // Grandchildren's spouses
+  if (grandchildren.some(function(gcid){ return (p(gcid)||{}).spouse===id; })) return person.gender==='Mr'?'Grandson-in-law':'Granddaughter-in-law';
+  return person.rel || null;
+}
+
+// ── NODE HTML ─────────────────────────────────────────────────────
+function nodeHTML(id, opts) {
+  opts = opts||{};
+  var person = p(id); if (!person) return '';
+  var isYou   = (id===YOU);
+  var isFocus = (id===current && !opts.notFocus);
+  var cls     = opts.cls || (isFocus ? 'seed-n' : 'parent-n');
+  var nav     = opts.nav ? 'data-nav="'+id+'"' : '';
+  var dir     = opts.dir ? 'data-dir="'+opts.dir+'"' : '';
+  var seedRel = isYou ? null : relToSeed(id);
+  var badge   = isYou && isFocus ? '<span class="you-b">You ▼</span>'
+              : isYou ? '<span class="you-b">You</span>'
+              : seedRel ? '<span class="rp '+relClass(seedRel)+'">'+seedRel+'</span>' : '';
+  var tapDots = (opts.nav && !isFocus)
+    ? '<div class="tap-hint"><div class="tap-dot"></div><div class="tap-dot"></div><div class="tap-dot"></div></div>'
+    : '';
+  return '<div class="node '+cls+(opts.nav?' navigable':'')+'" '+nav+' '+dir+'>'
+    + tapDots
+    + '<div class="ni">'
+    + '<div class="av av32 '+person.avClass+'">'+person.initials+'</div>'
+    + '<div class="nt">'
+    + (person.gender?'<div class="gender-title">'+person.gender+'</div>':'')
+    + '<div class="name" style="font-size:'+(person.name.length>16?'9px':person.name.length>12?'10px':'11px')+'">'+person.name+'</div>'
+    + '<div class="meta">'+person.meta+'</div>'
+    + badge
+    + indsHTML(person)
+    + '</div></div></div>';
+}
+
+// ── STATE DOTS on focus node ──────────────────────────────────────
+function stateDots(state) {
+  var h = '<div class="state-dots">';
+  for (var i=0;i<3;i++) h += '<div class="state-dot'+(i<state?' done':'')+'"></div>';
+  return h + '</div>';
+}
+
+// ── BUILD VIEW ────────────────────────────────────────────────────
+function buildView(id, state) {
+  var person = p(id); if (!person) return '<div style="padding:20px;text-align:center;color:#4A6A3A">Not found</div>';
+  person.parents  = person.parents  || [];
+  person.siblings = person.siblings || [];
+  person.children = person.children || [];
+  person.inds     = person.inds     || [];
+
+  var expanded = (state >= 1);
+  var html = '<div>';
+
+  // Parents
+  var parents = sortByBirth(person.parents);
+  if (parents.length > 0) {
+    html += '<div class="section-label">Parents</div>';
+    html += '<div style="display:flex;gap:6px;justify-content:center">';
+    parents.forEach(function(pid, i) {
+      var par = p(pid); if (!par) return;
+      var orig = par.rel;
+      par.rel = par.rel || (i===0?'Father':'Mother');
+      html += '<div class="col">'+nodeHTML(pid,{cls:'parent-n',nav:true,dir:'up',notFocus:true})+'</div>';
+      par.rel = orig;
+      if (i===0 && parents.length===2) html += '<div class="h-warm" style="width:18px;margin-top:24px"></div>';
+    });
+    html += '</div>';
+    html += '<div class="v-warm" style="height:12px"></div>';
+  } else {
+    html += '<div style="height:8px"></div>';
+  }
+
+  // Siblings + focus row
+  var siblings    = sortByBirth(person.siblings);
+  var olderSibs   = siblings.filter(function(sid){ return p(sid)&&(p(sid).birth||0)<(person.birth||0); });
+  var youngerSibs = siblings.filter(function(sid){ return p(sid)&&(p(sid).birth||0)>=(person.birth||0)&&sid!==id; });
+  var spouse      = person.spouse ? p(person.spouse) : null;
+
+  // Determine generation label for siblings row
+  var seed = p(YOU);
+  var seedParents = seed.parents || [];
+  var ggp = []; // great-grandparents (parents of seed's parents)
+  seedParents.forEach(function(pid){ var par=p(pid); if(par) ggp=ggp.concat(par.parents||[]); });
+  var isGrandparent = ggp.indexOf(id) > -1; // focus IS a grandparent (parent of seed's parent)
+
+  var sibRowLabel = expanded ? 'Family Unit' : (siblings.length > 0 ? 'Brothers & Sisters' : 'Only Child');
+  html += '<div class="section-label">'+sibRowLabel+'</div>';
+
+  html += '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;padding:0 4px 4px">';
+  html += '<div style="display:flex;align-items:flex-end;justify-content:center;min-width:max-content;gap:3px;padding:0 4px">';
+
+  olderSibs.forEach(function(sid) {
+    var sib = p(sid); if (!sib) return;
+    var orig = sib.rel;
+    sib.rel = (sib.birth < person.birth) ? 'Older sibling' : 'Younger sibling';
+    html += '<div class="col" style="opacity:'+(expanded?'0.28':'1')+';transition:opacity 0.25s">'
+      + '<div class="birth-label">'+sib.birth+'</div>'
+      + '<div class="v-grey" style="height:6px"></div>'
+      + nodeHTML(sid,{cls:'sibling-n',nav:true,dir:'left',notFocus:true})
+      + '</div>';
+    sib.rel = orig;
+  });
+
+  // Focus node
+  html += '<div class="col" style="z-index:2">';
+  html += id===YOU ? '<div class="birth-you">b. '+person.birth+' · You</div>' : '<div class="birth-focus">b. '+person.birth+' · Focus</div>';
+  html += '<div class="v-warm" style="height:8px"></div>';
+
+  if (expanded) {
+    html += '<div style="display:flex;align-items:center;gap:0">';
+    // Focus node expanded
+    html += '<div class="node seed-n focused" id="focus-node" style="cursor:pointer">'
+      + '<div class="ni"><div class="av av32 '+person.avClass+'">'+person.initials+'</div>'
+      + '<div class="nt">'
+      + (person.gender?'<div class="gender-title">'+person.gender+'</div>':'')
+      + '<div class="name">'+person.name+'</div>'
+      + '<div class="meta">'+person.meta+'</div>'
+      + (id===YOU?'<span class="you-b">You ▲</span>':'')
+      + indsHTML(person)
+      + stateDots(state)
+      + '</div></div></div>';
+    // Spouse
+    if (spouse) {
+      var origR = spouse.rel; spouse.rel = 'Spouse';
+      html += '<div class="h-warm" style="width:14px"></div>';
+      html += nodeHTML(person.spouse,{cls:'spouse-n',nav:true,dir:'left',notFocus:true});
+      spouse.rel = origR;
+    } else {
+      html += '<div style="display:flex;align-items:center;margin-left:10px">'
+        + '<div style="font-size:9px;color:#8DB87A;font-style:italic;white-space:nowrap">No spouse linked</div>'
+        + '</div>';
+    }
+    html += '</div>';
+  } else {
+    var nameLen = person.name.length;
+    var nameFontSize = nameLen > 16 ? '9px' : nameLen > 12 ? '10px' : '11px';
+    html += '<div class="node seed-n" id="focus-node" style="cursor:pointer">'
+      + '<div class="ni"><div class="av av32 '+person.avClass+'">'+person.initials+'</div>'
+      + '<div class="nt">'
+      + (person.gender?'<div class="gender-title">'+person.gender+'</div>':'')
+      + '<div class="name" style="font-size:'+nameFontSize+'">'+person.name+'</div>'
+      + (id===YOU?'<span class="you-b">You ▼</span>':'<div class="meta">'+person.meta+'</div><span style="font-size:8px;color:#5A8C4A;font-weight:600">tap to explore ▼</span>')
+      + stateDots(state)
+      + '</div></div></div>';
+  }
+  html += '</div>'; // focus col
+
+  youngerSibs.forEach(function(sid) {
+    var sib = p(sid); if (!sib) return;
+    var orig = sib.rel;
+    sib.rel = (sib.birth < person.birth) ? 'Older sibling' : 'Younger sibling';
+    html += '<div class="col" style="opacity:'+(expanded?'0.28':'1')+';transition:opacity 0.25s">'
+      + '<div class="birth-label">'+sib.birth+'</div>'
+      + '<div class="v-grey" style="height:6px"></div>'
+      + nodeHTML(sid,{cls:'sibling-n',nav:true,dir:'right',notFocus:true})
+      + '</div>';
+    sib.rel = orig;
+  });
+
+  html += '</div></div>'; // flex + scroll
+
+  // Children (only when expanded)
+  if (expanded) {
+    var children = sortByBirth(person.children);
+    if (children.length > 0) {
+      // Grandparents' children are seed's parents — still label "Children" from their perspective
+      // Grandparents' grandchildren would be a third tier — label "Grandchildren"
+      // Simple rule: if focus person is a grandparent of seed, label "Grandchildren"
+      var childrenLabel = isGrandparent ? 'Grandchildren' : 'Children';
+      html += '<div class="v-warm" style="height:10px"></div>';
+      html += '<div class="section-label">'+childrenLabel+'</div>';
+      html += '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;padding:0 4px 4px">';
+      html += '<div style="display:flex;gap:5px;justify-content:center;min-width:max-content;padding:0 4px">';
+      children.forEach(function(cid) {
+        var child = p(cid); if (!child) return;
+        var orig = child.rel;
+        if (!child.rel || child.rel==='Child' || child.rel==='Step-child') child.rel = child.isStep?'Step-child':'Child';
+        html += '<div class="col">'+nodeHTML(cid,{cls:child.isStep?'step-n':'child-n',nav:true,dir:'down',notFocus:true})+'</div>';
+        child.rel = orig;
+      });
+      html += '</div></div>';
+    } else {
+      html += '<div class="v-warm" style="height:10px"></div>';
+      html += '<div style="text-align:center;padding:10px 14px;background:#EBF2E0;border-radius:12px;border:1px dashed #8DB87A;margin:0 8px">'
+        + '<div style="font-size:10px;color:#5A8C4A;font-weight:600;margin-bottom:4px">This branch can grow</div>'
+        + '<div style="font-size:9px;color:#8DB87A">Invite family members to join and link to this node</div>'
+        + '</div>';
+    }
+  }
+
+  html += '</div>';
+  return html;
+}
+
+// ── INVITE SCREEN ────────────────────────────────────────────────
+function buildInviteScreen() {
+  var code = 'FF-' + p(YOU).initials + '-' + (p(YOU).birth||'').toString().slice(-2) + '-7X4K';
+  return '<div style="padding:24px 18px;display:flex;flex-direction:column;align-items:center;gap:14px;animation:fadeIn 0.3s ease">'
+    + '<div style="font-size:28px">🌱</div>'
+    + '<div style="font-size:16px;font-weight:800;color:#1A3A15">Grow your branch</div>'
+    + '<div style="font-size:11px;color:#5A8C4A;text-align:center;max-width:240px;line-height:1.6">Share your personal link and invite family members to join Family Forest and connect to your node</div>'
+    + '<div style="width:100%;background:#EBF2E0;border-radius:14px;border:1px solid #8DB87A;padding:14px 16px">'
+    + '<div style="font-size:9px;color:#8DB87A;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px">Your invite code</div>'
+    + '<div style="font-size:20px;font-weight:800;color:#2D5A27;letter-spacing:2px">'+code+'</div>'
+    + '</div>'
+    + '<div style="width:100%;background:#F0F9E8;border-radius:14px;border:1px dashed #8DB87A;padding:14px 16px">'
+    + '<div style="font-size:9px;color:#8DB87A;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px">Who can join with this link</div>'
+    + '<div style="font-size:11px;color:#2D5A27;margin-bottom:4px">✓ &nbsp;Anyone you personally invite</div>'
+    + '<div style="font-size:11px;color:#2D5A27;margin-bottom:4px">✓ &nbsp;They create their own seed node</div>'
+    + '<div style="font-size:11px;color:#2D5A27">✓ &nbsp;Both parties confirm the link</div>'
+    + '</div>'
+    + '<div style="width:100%;background:#2D5A27;border-radius:24px;padding:13px;text-align:center;font-size:13px;font-weight:700;color:#F0F9E8;cursor:pointer">Share invite link</div>'
+    + '<div style="font-size:10px;color:#8DB87A;text-align:center">Links expire after 7 days · Each link is single-use</div>'
+    + '</div>';
+}
+
+// ── BIO CARD ──────────────────────────────────────────────────────
+function buildBioCard(id) {
+  var person = p(id); if (!person) return '';
+  var metaParts = (person.meta||'').replace(/b\.\s*/,'').split(' · ');
+  var dob   = metaParts[0] || '—';
+  var place = metaParts[1] || '—';
+  var fields = [
+    { label:'Full name',      value: person.name },
+    { label:'Title',          value: person.gender || '—' },
+    { label:'Date of birth',  value: dob },
+    { label:'Place of birth', value: place },
+    { label:'Hometown',       value: person.hometown || place },
+    { label:'Relationship',   value: (id===YOU?'You — seed':relToSeed(id)||person.rel||'—') },
+  ];
+  var rows = fields.map(function(f){
+    return '<div class="bio-row"><div class="bio-label">'+f.label+'</div><div class="bio-value">'+f.value+'</div></div>';
+  }).join('');
+
+  return '<div class="bio-card" id="bio-card">'
+    + '<div class="bio-photo-wrap">'
+    + '<div class="bio-avatar '+person.avClass+'">'+person.initials+'</div>'
+    + '<div class="bio-camera">📷</div>'
+    + '</div>'
+    + '<div class="bio-name">'+(person.gender?person.gender+' ':'')+person.name+'</div>'
+    + '<div class="bio-rel">'+(id===YOU?'Seed':relToSeed(id)||person.rel||'')+'</div>'
+    + '<div class="bio-divider"></div>'
+    + '<div class="bio-fields">'+rows+'</div>'
+    + '<div class="timeline-preview">'
+    + '<div class="tl-header"><div class="tl-title">Life Events Timeline</div><div class="tl-lock">🔒 Token unlock</div></div>'
+    + '<div class="tl-row"><div class="tl-dot"></div><div class="tl-line"></div><div class="tl-text">Married · '+dob.replace(/\d+/,function(n){return parseInt(n)+24;})+'</div></div>'
+    + '<div class="tl-row"><div class="tl-dot"></div><div class="tl-line"></div><div class="tl-text">Migration · '+dob.replace(/\d+/,function(n){return parseInt(n)+28;})+'</div></div>'
+    + '<div class="tl-row"><div class="tl-dot"></div><div class="tl-line"></div><div class="tl-text">Employment · '+dob.replace(/\d+/,function(n){return parseInt(n)+30;})+'</div></div>'
+    + '<div class="tl-unlock">Unlock full timeline with tokens →</div>'
+    + '</div>'
+    + '<div class="bio-tap-hint">Tap to close</div>'
+    + '</div>';
+}
+
+// ── BREADCRUMB ────────────────────────────────────────────────────
+function updateBreadcrumb() {
+  var bc = document.getElementById('breadcrumb');
+  if (navStack.length === 0) { bc.className = 'breadcrumb hidden'; return; }
+  bc.className = 'breadcrumb';
+  var items = navStack.concat([current]);
+  bc.innerHTML = items.map(function(id, i) {
+    var person = p(id); if (!person) return '';
+    var isCur = (i === items.length - 1);
+    var label = id===YOU ? 'You' : person.name.split(' ')[0];
+    if (isCur) return '<span class="bc-item current">'+label+'</span>';
+    return '<span class="bc-item" data-bc="'+i+'">'+label+'</span>'
+      + (i < items.length-1 ? '<span class="bc-sep">›</span>' : '');
+  }).join('');
+  // Attach breadcrumb tap listeners
+  bc.querySelectorAll('[data-bc]').forEach(function(el) {
+    var idx = parseInt(el.getAttribute('data-bc'));
+    addTapListener(el, function() {
+      var target = navStack[idx];
+      navStack = navStack.slice(0, idx);
+      tapState = 0;
+      render(target, 'fade-in');
+    });
+  });
+}
+
+// ── RENDER ────────────────────────────────────────────────────────
+function render(id, anim) {
+  var person = p(id); if (!person) return;
+  current = id; tapState = 0;
+
+  document.getElementById('topbar-title').textContent = id===YOU ? 'Family Forest' : person.name;
+  document.getElementById('topbar-sub').textContent   = id===YOU ? p(YOU).name : (relToSeed(id)||person.rel||'');
+  document.getElementById('back-btn').className  = 'back-btn'  + (navStack.length===0?' hidden':'');
+  document.getElementById('home-btn').className  = 'home-btn'  + (id===YOU?' hidden':'');
+  updateBreadcrumb();
+
+  var canvas = document.getElementById('canvas');
+  canvas.className = 'canvas';
+  void canvas.offsetWidth; // force reflow to restart animation
+  canvas.className = 'canvas ' + (anim||'fade-in');
+  canvas.innerHTML = buildView(id, 0);
+  attachListeners();
+  centreFocusNode();
+}
+
+// ── TOGGLE EXPAND ─────────────────────────────────────────────────
+function toggleExpand() {
+  tapState = (tapState + 1) % 3;
+  var canvas = document.getElementById('canvas');
+  if (tapState === 2) {
+    canvas.className = 'canvas fade-in expanded';
+    canvas.innerHTML = buildBioCard(current);
+    attachListeners();
+  } else if (tapState === 1) {
+    // Expanding — slide content up, switch to top-aligned
+    canvas.className = 'canvas slide-up expanded';
+    canvas.innerHTML = buildView(current, tapState);
+    attachListeners();
+    centreFocusNode();
+  } else {
+    // Collapsing back — return to centred
+    canvas.className = 'canvas fade-in';
+    canvas.innerHTML = buildView(current, 0);
+    attachListeners();
+    centreFocusNode();
+  }
+}
+
+function centreFocusNode() {
+  setTimeout(function() {
+    var focusNode = document.getElementById('focus-node');
+    if (!focusNode) return;
+
+    // Walk up to find the scrollable container
+    var scrollContainer = null;
+    var el = focusNode.parentElement;
+    while (el) {
+      if (el.scrollWidth > el.clientWidth) { scrollContainer = el; break; }
+      el = el.parentElement;
+    }
+    if (!scrollContainer) return;
+
+    // Get focus node position relative to scroll container
+    var containerRect = scrollContainer.getBoundingClientRect();
+    var focusRect     = focusNode.getBoundingClientRect();
+
+    // If expanded, include the connector and spouse in the total width
+    var totalWidth = focusRect.width;
+    var focusLeft  = focusRect.left - containerRect.left + scrollContainer.scrollLeft;
+
+    // Look for spouse — it's the node after the h-warm connector
+    var focusParent = focusNode.parentElement; // the flex row wrapping focus + spouse
+    if (focusParent && focusParent.children.length > 1) {
+      // last child is spouse node
+      var lastChild = focusParent.lastElementChild;
+      if (lastChild && lastChild !== focusNode && lastChild.classList.contains('node')) {
+        var spouseRect = lastChild.getBoundingClientRect();
+        totalWidth = (spouseRect.right - focusRect.left);
+      }
+    }
+
+    var centreScroll = focusLeft - (scrollContainer.offsetWidth / 2) + (totalWidth / 2);
+    scrollContainer.scrollTo({ left: Math.max(0, centreScroll), behavior: 'smooth' });
+  }, 120);
+}
+
+// ── NAVIGATION ────────────────────────────────────────────────────
+function directionFor(targetId) {
+  var person = p(current); if (!person) return 'fade-in';
+  if ((person.parents||[]).indexOf(targetId) > -1) return 'slide-down';
+  if ((person.children||[]).indexOf(targetId) > -1) return 'slide-up';
+  if ((person.siblings||[]).indexOf(targetId) > -1) return 'slide-left';
+  if (person.spouse === targetId) return 'slide-left';
+  // Extended family — grandparents slide down, aunts/uncles/cousins slide left
+  var seedObj = p(YOU);
+  var allGp = (seedObj.parents||[]).concat(
+    (seedObj.parents||[]).reduce(function(a,pid){ var par=p(pid); return par?a.concat(par.parents||[]):a; },[])
+  );
+  if (allGp.indexOf(targetId) > -1) return 'slide-down';
+  return 'slide-left';
+}
+
+function navigateTo(id) {
+  if (id === current) return;
+  var anim = directionFor(id);
+  navStack.push(current);
+  tapState = 0;
+  render(id, anim);
+}
+
+function goBack() {
+  if (navStack.length === 0) return;
+  var prev = navStack.pop();
+  tapState = 0;
+  render(prev, 'slide-right');
+}
+
+function goHome() {
+  if (current === YOU) return;
+  navStack = []; tapState = 0;
+  render(YOU, 'slide-right');
+}
+
+// ── LISTENERS ─────────────────────────────────────────────────────
+function isTouchDevice() { return ('ontouchstart' in window)||(navigator.maxTouchPoints>0); }
+
+function addTapListener(el, handler) {
+  if (!el) return;
+  if (isTouchDevice()) {
+    var sX, sY, moved;
+    el.addEventListener('touchstart', function(e){ sX=e.touches[0].clientX; sY=e.touches[0].clientY; moved=false; }, {passive:true});
+    el.addEventListener('touchmove',  function(e){ if(Math.abs(e.touches[0].clientX-sX)>6||Math.abs(e.touches[0].clientY-sY)>6) moved=true; }, {passive:true});
+    el.addEventListener('touchend',   function(e){ if(!moved){e.preventDefault(); handler();} }, {passive:false});
+  } else {
+    el.addEventListener('click', handler);
+  }
+}
+
+function attachListeners() {
+  document.querySelectorAll('[data-nav]').forEach(function(el) {
+    var id  = el.getAttribute('data-nav');
+    addTapListener(el, function(){ navigateTo(id); });
+  });
+  var fn = document.getElementById('focus-node');
+  if (fn) addTapListener(fn, function(){ toggleExpand(); });
+  var bc = document.getElementById('bio-card');
+  if (bc) addTapListener(bc, function(){
+    tapState=1;
+    var c=document.getElementById('canvas');
+    c.className='canvas fade-in expanded';
+    c.innerHTML=buildView(current,1);
+    attachListeners();
+    centreFocusNode();
+  });
+}
+
+function showSplash() {
+  var canvas = document.getElementById('canvas');
+  canvas.className = 'canvas';
+  canvas.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:440px;gap:16px;animation:fadeIn 0.4s ease">'
+    + '<div style="width:64px;height:64px;border-radius:50%;background:#2D5A27;display:flex;align-items:center;justify-content:center;font-size:28px">🌳</div>'
+    + '<div style="font-size:22px;font-weight:800;color:#1A3A15;letter-spacing:-0.3px">Family Forest</div>'
+    + '<div style="font-size:12px;color:#5A8C4A;text-align:center;max-width:220px;line-height:1.6">A living network of family trees — every person a seed</div>'
+    + '<div style="width:32px;height:3px;background:#8DB87A;border-radius:2px;margin-top:4px"></div>'
+    + '</div>';
+}
+
+function init() {
+  addTapListener(document.getElementById('back-btn'), goBack);
+  addTapListener(document.getElementById('home-btn'), goHome);
+  // Profile nav → seed bio card
+  addTapListener(document.getElementById('nav-profile'), function(){
+    var canvas = document.getElementById('canvas');
+    canvas.className = 'canvas fade-in expanded';
+    canvas.innerHTML = buildBioCard(YOU);
+    attachListeners();
+    document.querySelectorAll('.nav-btn').forEach(function(b){ b.classList.remove('active'); });
+    document.getElementById('nav-profile').classList.add('active');
+  });
+  // Invite nav → mock invite screen
+  addTapListener(document.getElementById('nav-invite'), function(){
+    var canvas = document.getElementById('canvas');
+    canvas.className = 'canvas fade-in expanded';
+    canvas.innerHTML = buildInviteScreen();
+    attachListeners();
+    document.querySelectorAll('.nav-btn').forEach(function(b){ b.classList.remove('active'); });
+    document.getElementById('nav-invite').classList.add('active');
+  });
+  // Tree nav → home
+  addTapListener(document.getElementById('nav-tree'), function(){
+    document.querySelectorAll('.nav-btn').forEach(function(b){ b.classList.remove('active'); });
+    document.getElementById('nav-tree').classList.add('active');
+    goHome();
+  });
+  showSplash();
+  setTimeout(function(){ render(YOU, 'fade-in'); }, 1800);
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
+
+window.onload = function() {
+  var canvas = document.getElementById('canvas');
+  if (!canvas || canvas.innerHTML.trim() !== '') return;
+  // Canvas still empty — show manual load prompt
+  canvas.innerHTML = '<div class="load-prompt">'
+    + '<p>Family Forest</p>'
+    + '<button class="load-btn" id="load-btn">Open my tree</button>'
+    + '</div>';
+  var btn = document.getElementById('load-btn');
+  if (btn) {
+    btn.addEventListener('click', init);
+    btn.addEventListener('touchend', function(e){ e.preventDefault(); init(); }, {passive:false});
+  }
+};
+</script>
+</body>
+</html>
